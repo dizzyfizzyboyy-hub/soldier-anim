@@ -174,13 +174,25 @@ const hips = joint();
 hips.position.y = 0.95;
 soldier.add(hips);
 
-// SPINE / CHEST
+// SPINE / CHEST (visible torso)
+const abdomen = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.5, 0.26), matUniform);
+abdomen.position.y = 0.35;
+abdomen.castShadow = true;
+hips.add(abdomen);
+
 const spine = joint();
-spine.position.y = 0.55;
+spine.position.y = 0.6;
 hips.add(spine);
 const chest = joint();
 chest.position.y = 0.42;
 spine.add(chest);
+const chestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.42, 0.3), matUniform);
+chestMesh.position.y = 0.2;
+chestMesh.castShadow = true;
+chest.add(chestMesh);
+const vestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.32), matVest);
+vestMesh.position.y = 0.2;
+chest.add(vestMesh);
 
 // NECK / HEAD
 const neck = joint();
@@ -292,9 +304,10 @@ const strapLm = box(0.05, 0.45, 0.05, new THREE.MeshStandardMaterial({ color: 0x
 const strapRm = box(0.05, 0.45, 0.05, new THREE.MeshStandardMaterial({ color: 0x111827 }), 0.13, 0.45, 0.14);
 chest.add(strapLm, strapRm);
 
-// rifle
+// rifle — held in right hand
 const rifle = new THREE.Group();
-rifle.position.set(0.24, 0.42, -0.02);
+rifle.position.set(0.02, -0.1, 0.02);
+rifle.rotation.z = -0.4;
 wristR.add(rifle);
 const rBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.05, 12), matGun);
 rBarrel.rotation.z = Math.PI / 2;
