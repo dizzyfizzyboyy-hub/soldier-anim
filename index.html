@@ -3,66 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Soldier Running</title>
+<title>Soldier Running - Detailed</title>
 <style>
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    margin: 0;
     height: 100vh;
-    background: linear-gradient(#87ceeb, #e0f2fe);
+    background: linear-gradient(#6fa8dc, #bfe3ff 60%, #7cb342 60%, #558b2f);
     overflow: hidden;
     font-family: system-ui, sans-serif;
   }
-  .ground {
-    position: absolute;
-    bottom: 0;
-    width: 100%;
-    height: 120px;
-    background: #1f2937;
-  }
   .scene {
     position: absolute;
-    bottom: 120px;
+    bottom: 110px;
     left: 0;
-    animation: run 6s linear infinite;
+    animation: run 7s linear infinite;
   }
   .soldier {
     position: relative;
-    width: 60px;
-    height: 140px;
-    animation: bob 0.4s ease-in-out infinite alternate;
+    width: 90px;
+    height: 180px;
+    animation: bob 0.35s ease-in-out infinite alternate;
+    filter: drop-shadow(0 6px 6px rgba(0,0,0,.4));
   }
-  .head { width: 34px; height: 34px; background: #fcd9b6; border-radius: 50%; margin: 0 auto; position: relative; }
-  .helmet { width: 38px; height: 20px; background: #374151; border-radius: 19px 19px 4px 4px; position: absolute; top: -4px; left: -2px; }
-  .body { width: 30px; height: 46px; background: #166534; margin: 4px auto 0; border-radius: 6px; }
-  .leg { width: 8px; height: 52px; background: #1f2937; position: absolute; bottom: 0; border-radius: 4px; animation: leg 0.4s ease-in-out infinite alternate; }
-  .leg.left { left: 14px; animation-delay: 0s; }
-  .leg.right { right: 14px; animation-delay: 0.2s; }
-  .arm { width: 8px; height: 40px; background: #166534; position: absolute; top: 44px; border-radius: 4px; }
-  .arm.left { left: 2px; transform-origin: top; animation: arm 0.4s ease-in-out infinite alternate; }
-  .arm.right { right: 2px; transform-origin: top; animation: arm 0.4s ease-in-out infinite alternate-reverse; }
-  .gun { width: 60px; height: 8px; background: #111827; position: absolute; top: 52px; left: 28px; border-radius: 4px; transform: rotate(-15deg); }
-  .gun::after { content: ""; position: absolute; right: -10px; top: 0; width: 10px; height: 8px; background: #111827; border-radius: 0 4px 4px 0; }
-  @keyframes run { 0% { left: -100px; } 100% { left: 110%; } }
-  @keyframes bob { 0% { transform: translateY(0); } 100% { transform: translateY(-6px); } }
-  @keyframes leg { 0% { transform: rotate(-25deg); } 100% { transform: rotate(25deg); } }
-  @keyframes arm { 0% { transform: rotate(30deg); } 100% { transform: rotate(-30deg); } }
-  .title { position: absolute; top: 20px; width: 100%; text-align: center; color: #1f2937; font-weight: 600; }
+  /* helmet */
+  .helmet {
+    width: 46px; height: 26px;
+    background: linear-gradient(#4b5563, #1f2937);
+    border-radius: 23px 23px 6px 6px;
+    margin: 0 auto;
+    position: relative;
+    box-shadow: inset 0 -2px 4px rgba(0,0,0,.4);
+  }
+  .helmet::after {
+    content: ""; position: absolute; bottom: 2px; left: 6px;
+    width: 34px; height: 6px; background: #111827; border-radius: 3px;
+  }
+  .visor { width: 40px; height: 14px; background: linear-gradient(#1e293b,#0f172a); margin: -4px auto 0; border-radius: 4px; border: 2px solid #374151; }
+  /* face */
+  .head { width: 38px; height: 30px; background: linear-gradient(#fcd9b6,#e8b88a); border-radius: 6px; margin: -2px auto 0; position: relative; }
+  .eye { position: absolute; top: 10px; width: 5px; height: 5px; background: #1f2937; border-radius: 50%; }
+  .eye.l { left: 8px; } .eye.r { right: 8px; }
+  /* neck */
+  .neck { width: 14px; height: 8px; background: #e8b88a; margin: 0 auto; }
+  /* torso */
+  .torso {
+    width: 52px; height: 62px;
+    background: linear-gradient(135deg,#166534,#14532d);
+    margin: 0 auto; border-radius: 8px 8px 4px 4px;
+    position: relative;
+    box-shadow: inset 0 2px 6px rgba(255,255,255,.15);
+  }
+  .vest {
+    position: absolute; top: 6px; left: 6px; right: 6px; bottom: 6px;
+    background: repeating-linear-gradient(90deg, #1f2937 0 8px, #111827 8px 16px);
+    border-radius: 4px; opacity: .5;
+  }
+  .pouch { position: absolute; bottom: 8px; left: 8px; width: 14px; height: 10px; background: #374151; border-radius: 2px; box-shadow: inset 0 1px 2px rgba(0,0,0,.5); }
+  .pouch.r { left: auto; right: 8px; }
+  /* arms */
+  .arm { position: absolute; top: 60px; width: 12px; height: 46px; background: linear-gradient(#166534,#14532d); border-radius: 6px; transform-origin: top center; }
+  .arm.l { left: 8px; animation: armL 0.35s ease-in-out infinite alternate; }
+  .arm.r { right: 8px; animation: armR 0.35s ease-in-out infinite alternate; }
+  .hand { position: absolute; bottom: -6px; width: 12px; height: 12px; background: #e8b88a; border-radius: 50%; }
+  /* rifle */
+  .rifle {
+    position: absolute; top: 68px; left: 62px;
+    width: 78px; height: 10px;
+    background: linear-gradient(#374151,#111827);
+    border-radius: 3px;
+    transform: rotate(-12deg);
+    transform-origin: left center;
+    box-shadow: 0 2px 3px rgba(0,0,0,.5);
+  }
+  .rifle::before { content: ""; position: absolute; left: 6px; top: -6px; width: 14px; height: 6px; background: #1f2937; border-radius: 2px; }
+  .rifle::after { content: ""; position: absolute; right: -14px; top: 2px; width: 14px; height: 6px; background: #111827; border-radius: 0 3px 3px 0; }
+  .mag { position: absolute; top: 76px; left: 86px; width: 8px; height: 16px; background: #1f2937; border-radius: 2px; transform: rotate(-12deg); }
+  /* legs */
+  .leg { position: absolute; bottom: 0; width: 14px; height: 62px; background: linear-gradient(#1f2937,#111827); border-radius: 7px; transform-origin: top center; }
+  .leg.l { left: 24px; animation: legL 0.35s ease-in-out infinite alternate; }
+  .leg.r { right: 24px; animation: legR 0.35s ease-in-out infinite alternate; }
+  .boot { position: absolute; bottom: -6px; width: 20px; height: 10px; background: #111827; border-radius: 4px 4px 2px 2px; }
+  .leg.l .boot { left: -3px; }
+  .leg.r .boot { right: -3px; }
+  @keyframes run { 0% { left: -160px; } 100% { left: 110%; } }
+  @keyframes bob { 0% { transform: translateY(0) rotate(-1deg); } 100% { transform: translateY(-8px) rotate(1deg); } }
+  @keyframes armL { 0% { transform: rotate(20deg); } 100% { transform: rotate(-20deg); } }
+  @keyframes armR { 0% { transform: rotate(-20deg); } 100% { transform: rotate(20deg); } }
+  @keyframes legL { 0% { transform: rotate(-30deg); } 100% { transform: rotate(30deg); } }
+  @keyframes legR { 0% { transform: rotate(30deg); } 100% { transform: rotate(-30deg); } }
+  .ground { position: absolute; bottom: 0; width: 100%; height: 110px; background: linear-gradient(#3f3f46,#18181b); }
+  .title { position: absolute; top: 18px; width: 100%; text-align: center; color: #0f172a; font-weight: 700; font-size: 18px; text-shadow: 0 1px 0 #fff; }
+  .dust { position: absolute; bottom: 118px; width: 20px; height: 6px; background: rgba(255,255,255,.4); border-radius: 50%; animation: dust 0.7s ease-out infinite; }
+  .dust.d2 { animation-delay: .35s; left: 60px; }
+  @keyframes dust { 0% { transform: scale(.6); opacity: .7; } 100% { transform: scale(2); opacity: 0; } }
 </style>
 </head>
 <body>
-  <div class="title">Soldier running with rifle</div>
+  <div class="title">Soldier Running (Detailed)</div>
   <div class="scene">
     <div class="soldier">
-      <div class="head"><div class="helmet"></div></div>
-      <div class="body"></div>
-      <div class="arm left"></div>
-      <div class="arm right"></div>
-      <div class="gun"></div>
-      <div class="leg left"></div>
-      <div class="leg right"></div>
+      <div class="helmet"></div>
+      <div class="visor"></div>
+      <div class="head"><span class="eye l"></span><span class="eye r"></span></div>
+      <div class="neck"></div>
+      <div class="torso"><div class="vest"></div><div class="pouch"></div><div class="pouch r"></div></div>
+      <div class="arm l"><div class="hand"></div></div>
+      <div class="arm r"><div class="hand"></div></div>
+      <div class="rifle"></div>
+      <div class="mag"></div>
+      <div class="leg l"><div class="boot"></div></div>
+      <div class="leg r"><div class="boot"></div></div>
     </div>
   </div>
+  <div class="dust"></div>
+  <div class="dust d2"></div>
   <div class="ground"></div>
 </body>
 </html>
