@@ -3,354 +3,458 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Soldier Running - Three.js V2</title>
+<title>Soldier Running — Three.js Ultra</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { background: #0f172a; overflow: hidden; font-family: system-ui, sans-serif; }
-  canvas { display: block; }
-  .hud { position: fixed; top: 16px; left: 16px; color: #e2e8f0; font-size: 13px; opacity: .9; text-shadow: 0 1px 2px #000; pointer-events: none; z-index: 10; }
-  .hud h1 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
-  .loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #e2e8f0; font-size: 18px; background: #0f172a; z-index: 20; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1021; font-family: system-ui, -apple-system, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #ui { position: fixed; top: 16px; left: 16px; color: #e2e8f0; pointer-events: none; z-index: 20; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+  #ui h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px; }
+  #ui p { font-size: 12.5px; opacity: .75; line-height: 1.4; }
+  #loader { position: fixed; inset: 0; background: #0b1021; display: grid; place-items: center; color: #94a3b8; font-size: 14px; z-index: 50; transition: opacity .4s; }
+  .spinner { width: 44px; height: 44px; border: 3px solid rgba(56,189,248,.25); border-top-color: #38bdf8; border-radius: 50%; animation: spin .8s linear infinite; margin-bottom: 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
-<div class="loading" id="loading">Loading…</div>
-<div class="hud">
-  <h1>Soldier Running — Three.js V2</h1>
-  <div>Proper run cycle · traverses scene · scenery scrolls · shadows</div>
+<div id="loader"><div class="spinner"></div><div>Loading soldier…</div></div>
+<div id="ui">
+  <h1>Soldier Running</h1>
+  <p>Three.js · procedural 3D · run cycle · dynamic lighting · particles</p>
 </div>
 <script type="importmap">
 {
   "imports": {
-    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
   }
 }
 </script>
 <script type="module">
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
-const loading = document.getElementById('loading');
+const loaderEl = document.getElementById('loader');
 
+// ---------- scene ----------
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 40, 130);
+scene.background = new THREE.Color(0x0b1021);
+scene.fog = new THREE.FogExp2(0x0b1021, 0.022);
 
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 300);
-camera.position.set(0, 5, 14);
-camera.lookAt(0, 2, 0);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 500);
+camera.position.set(0, 5.5, 13);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
-// lights
-scene.add(new THREE.HemisphereLight(0x87ceeb, 0x3a5f0b, 0.55));
-const sun = new THREE.DirectionalLight(0xffffff, 1.3);
-sun.position.set(15, 25, 10);
+// ---------- post processing ----------
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.6, 0.4, 0.85);
+bloom.threshold = 0.15;
+bloom.strength = 1.1;
+bloom.radius = 0.5;
+composer.addPass(bloom);
+
+// ---------- lights ----------
+const hemi = new THREE.HemisphereLight(0x4a6fa5, 0x2b3a4a, 0.5);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(20, 30, 10);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.near = 1; sun.shadow.camera.far = 100;
-sun.shadow.camera.left = -40; sun.shadow.camera.right = 40;
-sun.shadow.camera.top = 40; sun.shadow.camera.bottom = -40;
+sun.shadow.camera.near = 0.5;
+sun.shadow.camera.far = 120;
+sun.shadow.camera.left = -35;
+sun.shadow.camera.right = 35;
+sun.shadow.camera.top = 35;
+sun.shadow.camera.bottom = -35;
+sun.shadow.bias = -0.0005;
 scene.add(sun);
 
-// ground
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(400, 400),
-  new THREE.MeshStandardMaterial({ color: 0x4a7c2a, roughness: 0.95 })
-);
-ground.rotation.x = -Math.PI / 2;
-ground.receiveShadow = true;
-scene.add(ground);
+const sunGlow = new THREE.PointLight(0xffd700, 2, 40);
+sunGlow.position.copy(sun.position);
+scene.add(sunGlow);
 
-// ground detail stripes (scrolling)
-const stripes = new THREE.Group();
-scene.add(stripes);
-for (let i = -20; i <= 20; i++) {
-  const s = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.15, 400),
-    new THREE.MeshBasicMaterial({ color: 0x3a6b22, transparent: true, opacity: 0.35 })
-  );
-  s.rotation.x = -Math.PI / 2;
-  s.position.set(i * 2, 0.02, 0);
-  stripes.add(s);
-}
-
-// scenery: trees
-const trees = new THREE.Group();
-scene.add(trees);
-function makeTree(x, z) {
-  const g = new THREE.Group();
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.12, 0.18, 1.6, 8),
-    new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 0.9 })
-  );
-  trunk.position.y = 0.8;
-  trunk.castShadow = true;
-  g.add(trunk);
-  const leaves = new THREE.Mesh(
-    new THREE.SphereGeometry(1.0, 12, 12),
-    new THREE.MeshStandardMaterial({ color: 0x2d6a2f, roughness: 0.8 })
-  );
-  leaves.position.y = 2.2;
-  leaves.castShadow = true;
-  g.add(leaves);
-  const leaves2 = new THREE.Mesh(
-    new THREE.SphereGeometry(0.7, 10, 10),
-    new THREE.MeshStandardMaterial({ color: 0x3a7d3c, roughness: 0.8 })
-  );
-  leaves2.position.set(0.4, 2.6, 0.2);
-  leaves2.castShadow = true;
-  g.add(leaves2);
-  g.position.set(x, 0, z);
-  return g;
-}
-for (let i = 0; i < 30; i++) {
-  trees.add(makeTree((Math.random() - 0.5) * 120, -20 - Math.random() * 80));
-}
-
-// mountains in background
-const mtnMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 });
-for (let i = 0; i < 6; i++) {
-  const m = new THREE.Mesh(new THREE.ConeGeometry(8 + Math.random() * 6, 6 + Math.random() * 4, 6), mtnMat);
-  m.position.set(-40 + i * 16, 3, -60);
-  m.rotation.y = Math.random() * Math.PI;
-  scene.add(m);
-}
-
-// clouds
-const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
-for (let i = 0; i < 12; i++) {
-  const c = new THREE.Group();
-  for (let j = 0; j < 4; j++) {
-    const puff = new THREE.Mesh(new THREE.SphereGeometry(1.2 + Math.random() * 0.8, 8, 8), cloudMat);
-    puff.position.set(j * 1.6 - 2.4, Math.random() * 0.6, Math.random() * 0.6);
-    c.add(puff);
-  }
-  c.position.set((Math.random() - 0.5) * 100, 14 + Math.random() * 4, -30 - Math.random() * 40);
-  scene.add(c);
-}
-
-// materials
-const matSkin = new THREE.MeshStandardMaterial({ color: 0xe8b88a, roughness: 0.6 });
-const matUniform = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.75 });
-const matVest = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.7, metalness: 0.2 });
-const matHelmet = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.5, metalness: 0.4 });
-const matBoot = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.6 });
-const matGun = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.4, metalness: 0.6 });
-const matWood = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+// ---------- materials ----------
+const matSkin = new THREE.MeshStandardMaterial({ color: 0xe8b88a, roughness: 0.55, metalness: 0.05 });
+const matUniform = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.75, metalness: 0.1 });
+const matVest = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.65, metalness: 0.35 });
+const matHelmet = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.45, metalness: 0.5 });
+const matBoot = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 });
+const matGun = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.35, metalness: 0.7 });
+const matWood = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
 const matBackpack = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.7 });
 const matGlove = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.6 });
+const matGrass = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 1 });
+const matRock = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9 });
 
 function box(w, h, d, mat, x, y, z) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(x, y, z);
   m.castShadow = true;
+  m.receiveShadow = true;
   return m;
 }
 
-// soldier
+// ---------- ground ----------
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(400, 400),
+  new THREE.MeshStandardMaterial({ color: 0x2d4a1a, roughness: 1 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// terrain tufts
+const tufts = new THREE.Group();
+scene.add(tufts);
+const tuftGeo = new THREE.ConeGeometry(0.25, 0.9, 6);
+for (let i = 0; i < 120; i++) {
+  const t = new THREE.Mesh(tuftGeo, matGrass);
+  t.position.set((Math.random() - 0.5) * 300, 0.45, (Math.random() - 0.5) * 300);
+  t.rotation.x = (Math.random() - 0.5) * 0.6;
+  t.rotation.z = (Math.random() - 0.5) * 0.6;
+  t.scale.setScalar(0.6 + Math.random() * 0.8);
+  t.castShadow = true;
+  tufts.add(t);
+}
+// rocks
+const rocks = new THREE.Group();
+scene.add(rocks);
+for (let i = 0; i < 60; i++) {
+  const r = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.5 + Math.random() * 0.8, 0),
+    matRock
+  );
+  r.position.set((Math.random() - 0.5) * 300, 0.3 + Math.random() * 0.4, (Math.random() - 0.5) * 300);
+  r.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+  r.scale.setScalar(0.7 + Math.random() * 0.7);
+  r.castShadow = true;
+  r.receiveShadow = true;
+  rocks.add(r);
+}
+
+// scrolling ground stripes for speed feel
+const stripes = new THREE.Group();
+scene.add(stripes);
+for (let i = -25; i <= 25; i++) {
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 400), new THREE.MeshBasicMaterial({ color: 0x1f3d16, transparent: true, opacity: 0.5 }));
+  s.rotation.x = -Math.PI / 2;
+  s.position.set(i * 3, 0.02, 0);
+  stripes.add(s);
+}
+
+// ---------- sky / sun ----------
+const sunSprite = new THREE.Mesh(
+  new THREE.SphereGeometry(1.2, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0xffd700 })
+);
+sunSprite.position.copy(sun.position);
+scene.add(sunSprite);
+
+// ---------- soldier rig ----------
 const soldier = new THREE.Group();
+soldier.position.set(0, 0, 0);
 scene.add(soldier);
 
-// head
-const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 20), matSkin);
-head.position.y = 1.72;
+// helper to create joint group
+function joint() { return new THREE.Group(); }
+
+// HIPS
+const hips = joint();
+hips.position.y = 0.95;
+soldier.add(hips);
+
+// SPINE / CHEST
+const spine = joint();
+spine.position.y = 0.55;
+hips.add(spine);
+const chest = joint();
+chest.position.y = 0.42;
+spine.add(chest);
+
+// NECK / HEAD
+const neck = joint();
+neck.position.y = 0.32;
+chest.add(neck);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 24), matSkin);
+head.position.y = 0.3;
 head.castShadow = true;
-soldier.add(head);
+neck.add(head);
+// face details
+const brow = box(0.16, 0.03, 0.14, matSkin, 0, 0.05, 0.11); neck.add(brow);
+const eyeL = box(0.055, 0.055, 0.04, new THREE.MeshStandardMaterial({ color: 0x111 }), -0.075, 0.04, 0.13); neck.add(eyeL);
+const eyeR = box(0.055, 0.055, 0.04, new THREE.MeshStandardMaterial({ color: 0x111 }), 0.075, 0.04, 0.13); neck.add(eyeR);
 
 // helmet
-const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 20, 0, Math.PI * 2, 0, Math.PI / 2), matHelmet);
-helmet.position.y = 1.76;
-soldier.add(helmet);
-const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 20), matHelmet);
-brim.position.y = 1.7;
-soldier.add(brim);
-const goggles = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.11, 0.16), new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.3, metalness: 0.5 }));
-goggles.position.set(0, 1.7, 0.2);
-soldier.add(goggles);
-// antenna
-const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.28, 6), new THREE.MeshStandardMaterial({ color: 0x111827 }));
-antenna.position.set(0.18, 1.95, -0.05);
-antenna.rotation.z = 0.2;
-soldier.add(antenna);
-const antTip = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
-antTip.position.set(0.22, 2.08, -0.07);
-soldier.add(antTip);
+const helmet = joint();
+helmet.position.set(0, 0.31, 0);
+neck.add(helmet);
+const helmShell = new THREE.Mesh(new THREE.SphereGeometry(0.33, 24, 24, 0, Math.PI * 2, 0, Math.PI / 2 + 0.3), matHelmet);
+helmShell.position.y = 0.02;
+helmet.add(helmShell);
+const helmVisor = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.16), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.1 }));
+helmVisor.position.set(0, -0.04, 0.22);
+helmet.add(helmVisor);
+const helmBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.04, 24), matHelmet);
+helmBrim.position.y = -0.04;
+helmet.add(helmBrim);
 
-// torso
-const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.7, 0.3), matUniform);
-torso.position.y = 1.12;
-soldier.add(torso);
-const vest = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.55, 0.32), matVest);
-vest.position.y = 1.14;
-soldier.add(vest);
-const collar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.07, 0.32), matUniform);
-collar.position.y = 1.48;
-soldier.add(collar);
-// pouches
-soldier.add(box(0.11, 0.13, 0.09, matVest, -0.16, 0.92, 0.18));
-soldier.add(box(0.11, 0.13, 0.09, matVest, 0.16, 0.92, 0.18));
-// shoulders
-soldier.add(box(0.1, 0.1, 0.1, matUniform, -0.26, 1.4, 0));
-soldier.add(box(0.1, 0.1, 0.1, matUniform, 0.26, 1.4, 0));
-// flag patch
-const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.08), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-flag.position.set(0.18, 1.3, 0.17);
-soldier.add(flag);
+// LEFT ARM (shoulder -> upper -> forearm -> hand)
+const shoulderL = joint();
+shoulderL.position.set(-0.22, 0.28, 0);
+chest.add(shoulderL);
+const upperL = joint(); upperL.position.set(0, -0.05, 0); shoulderL.add(upperL);
+const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.42, 14), matUniform);
+armL.position.y = -0.21;
+armL.rotation.x = 0.2;
+upperL.add(armL);
+const elbowL = joint(); elbowL.position.set(0, -0.43, 0); armL.add(elbowL);
+const forearmL = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.058, 0.4, 14), matUniform);
+forearmL.position.y = -0.2;
+elbowL.add(forearmL);
+const wristL = joint(); wristL.position.set(0, -0.41, 0); forearmL.add(wristL);
+const handL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 14), matSkin);
+handL.position.y = -0.09;
+wristL.add(handL);
+const gloveL = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 14), matGlove);
+gloveL.position.copy(handL.position);
+wristL.add(gloveL);
+
+// RIGHT ARM
+const shoulderR = joint();
+shoulderR.position.set(0.22, 0.28, 0);
+chest.add(shoulderR);
+const upperR = joint(); upperR.position.set(0, -0.05, 0); shoulderR.add(upperR);
+const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.42, 14), matUniform);
+armR.position.y = -0.21;
+armR.rotation.x = 0.2;
+upperR.add(armR);
+const elbowR = joint(); elbowR.position.set(0, -0.43, 0); armR.add(elbowR);
+const forearmR = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.058, 0.4, 14), matUniform);
+forearmR.position.y = -0.2;
+elbowR.add(forearmR);
+const wristR = joint(); wristR.position.set(0, -0.41, 0); forearmR.add(wristR);
+const handR = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 14), matSkin);
+handR.position.y = -0.09;
+wristR.add(handR);
+const gloveR = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 14), matGlove);
+gloveR.position.copy(handR.position);
+wristR.add(gloveR);
+
+// LEFT LEG (hips -> thigh -> knee -> shin -> ankle -> boot)
+const thighL = joint(); thighL.position.set(-0.15, -0.08, 0); hips.add(thighL);
+const legUpperL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.45, 14), matUniform);
+legUpperL.position.y = -0.23;
+legUpperL.rotation.x = 0.15;
+thighL.add(legUpperL);
+const kneeL = joint(); kneeL.position.set(0, -0.46, 0); legUpperL.add(kneeL);
+const legLowerL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.42, 14), matUniform);
+legLowerL.position.y = -0.21;
+legLowerL.rotation.x = -0.1;
+kneeL.add(legLowerL);
+const ankleL = joint(); ankleL.position.set(0, -0.43, 0); legLowerL.add(ankleL);
+const footL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.3), matBoot);
+footL.position.set(0, -0.08, 0.06);
+ankleL.add(footL);
+
+// RIGHT LEG
+const thighR = joint(); thighR.position.set(0.15, -0.08, 0); hips.add(thighR);
+const legUpperR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.45, 14), matUniform);
+legUpperR.position.y = -0.23;
+legUpperR.rotation.x = 0.15;
+thighR.add(legUpperR);
+const kneeR = joint(); kneeR.position.set(0, -0.46, 0); legUpperR.add(kneeR);
+const legLowerR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.42, 14), matUniform);
+legLowerR.position.y = -0.21;
+legLowerR.rotation.x = -0.1;
+kneeR.add(legLowerR);
+const ankleR = joint(); ankleR.position.set(0, -0.43, 0); legLowerR.add(ankleR);
+const footR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.3), matBoot);
+footR.position.set(0, -0.08, 0.06);
+ankleR.add(footR);
 
 // backpack
-const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.45, 0.2), matBackpack);
-backpack.position.set(-0.26, 1.12, -0.18);
-soldier.add(backpack);
-const strapL = box(0.05, 0.5, 0.05, new THREE.MeshStandardMaterial({ color: 0x111827 }), -0.1, 1.18, 0.15);
-const strapR = box(0.05, 0.5, 0.05, new THREE.MeshStandardMaterial({ color: 0x111827 }), 0.1, 1.18, 0.15);
-soldier.add(strapL, strapR);
-
-// radio
-const radio = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, 0.07), matVest);
-radio.position.set(0.3, 1.18, -0.06);
-soldier.add(radio);
-const radioAnt = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.3, 6), new THREE.MeshStandardMaterial({ color: 0x111827 }));
-radioAnt.position.set(0.3, 1.35, -0.06);
-radioAnt.rotation.z = -0.15;
-soldier.add(radioAnt);
-
-// arms
-const armL = new THREE.Group(); armL.position.set(-0.28, 1.42, 0); soldier.add(armL);
-const uaL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.38, 12), matUniform); uaL.position.y = -0.19; armL.add(uaL);
-const faL = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.36, 12), matUniform); faL.position.set(0, -0.52, 0.04); armL.add(faL);
-const handL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), matSkin); handL.position.set(0, -0.74, 0.06); armL.add(handL);
-const gloveL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), matGlove); gloveL.position.copy(handL.position); armL.add(gloveL);
-
-const armR = new THREE.Group(); armR.position.set(0.28, 1.42, 0); soldier.add(armR);
-const uaR = uaL.clone(); armR.add(uaR);
-const faR = faL.clone(); armR.add(faR);
-const handR = handL.clone(); armR.add(handR);
-const gloveR = gloveL.clone(); armR.add(gloveR);
+const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.48, 0.22), matBackpack);
+backpack.position.set(-0.26, 0.42, -0.12);
+backpack.castShadow = true;
+chest.add(backpack);
+const strapLm = box(0.05, 0.45, 0.05, new THREE.MeshStandardMaterial({ color: 0x111827 }), -0.13, 0.45, 0.14);
+const strapRm = box(0.05, 0.45, 0.05, new THREE.MeshStandardMaterial({ color: 0x111827 }), 0.13, 0.45, 0.14);
+chest.add(strapLm, strapRm);
 
 // rifle
 const rifle = new THREE.Group();
-rifle.position.set(0.28, 1.0, 0.12);
-soldier.add(rifle);
-const rBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.0, 12), matGun);
-rBarrel.rotation.z = Math.PI / 2; rBarrel.position.set(0.45, 0, 0); rifle.add(rBarrel);
-const rStock = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.09), matWood);
-rStock.position.set(-0.12, -0.01, 0); rifle.add(rStock);
-const rGrip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.18, 0.09), matWood);
-rGrip.position.set(0.04, -0.13, 0); rGrip.rotation.z = 0.3; rifle.add(rGrip);
-const rMag = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.2, 0.07), matGun);
-rMag.position.set(0.22, -0.14, 0); rMag.rotation.z = 0.12; rifle.add(rMag);
-const rScope = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.2, 12), matGun);
-rScope.rotation.z = Math.PI / 2; rScope.position.set(0.32, 0.09, 0); rifle.add(rScope);
+rifle.position.set(0.24, 0.42, -0.02);
+wristR.add(rifle);
+const rBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.05, 12), matGun);
+rBarrel.rotation.z = Math.PI / 2;
+rBarrel.position.set(0.52, -0.02, 0);
+rifle.add(rBarrel);
+const rStock = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.09), matWood);
+rStock.position.set(-0.15, -0.01, 0);
+rifle.add(rStock);
+const rGrip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.2, 0.09), matWood);
+rGrip.position.set(0.04, -0.14, 0);
+rGrip.rotation.z = 0.25;
+rifle.add(rGrip);
+const rMag = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.22, 0.075), matGun);
+rMag.position.set(0.25, -0.15, 0);
+rMag.rotation.z = 0.12;
+rifle.add(rMag);
+const rScope = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.18, 12), matGun);
+rScope.rotation.z = Math.PI / 2;
+rScope.position.set(0.36, 0.08, 0);
+rifle.add(rScope);
 const rLens = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.018, 12), new THREE.MeshStandardMaterial({ color: 0x1e3a8a, metalness: 0.8, roughness: 0.2 }));
-rLens.rotation.z = Math.PI / 2; rLens.position.set(0.43, 0.09, 0); rifle.add(rLens);
+rLens.rotation.z = Math.PI / 2;
+rLens.position.set(0.45, 0.08, 0);
+rifle.add(rLens);
 const rMuzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.018, 0.05, 12), matGun);
-rMuzzle.rotation.z = Math.PI / 2; rMuzzle.position.set(0.98, 0, 0); rifle.add(rMuzzle);
+rMuzzle.rotation.z = Math.PI / 2;
+rMuzzle.position.set(1.06, -0.02, 0);
+rifle.add(rMuzzle);
 
-// legs
-const legL = new THREE.Group(); legL.position.set(-0.14, 0.72, 0); soldier.add(legL);
-const thighL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.4, 12), matUniform); thighL.position.y = -0.2; legL.add(thighL);
-const shinL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.38, 12), matUniform); shinL.position.y = -0.62; legL.add(shinL);
-const kneeL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.11), matVest); kneeL.position.set(0, -0.42, 0.07); legL.add(kneeL);
-const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.11, 0.24), matBoot); bootL.position.set(0, -0.88, 0.04); legL.add(bootL);
+// ---------- particles ----------
+const particleGeo = new THREE.BufferGeometry();
+const particleCount = 60;
+const pPos = new Float32Array(particleCount * 3);
+const pVel = new Float32Array(particleCount * 3);
+const pLife = new Float32Array(particleCount);
+for (let i = 0; i < particleCount; i++) {
+  pLife[i] = -1;
+}
+particleGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const particles = new THREE.Points(particleGeo, new THREE.PointsMaterial({ color: 0xd1d5db, size: 0.12, transparent: true, opacity: 0.6, sizeAttenuation: true }));
+scene.add(particles);
 
-const legR = new THREE.Group(); legR.position.set(0.14, 0.72, 0); soldier.add(legR);
-const thighR = thighL.clone(); legR.add(thighR);
-const shinR = shinL.clone(); legR.add(shinR);
-const kneeR = kneeL.clone(); legR.add(kneeR);
-const bootR = bootL.clone(); legR.add(bootR);
+function spawnDust(x, z) {
+  for (let i = 0; i < particleCount; i++) {
+    if (pLife[i] <= 0) {
+      pPos[i * 3] = x;
+      pPos[i * 3 + 1] = 0.15;
+      pPos[i * 3 + 2] = z;
+      pVel[i * 3] = (Math.random() - 0.5) * 0.6;
+      pVel[i * 3 + 1] = Math.random() * 0.4 + 0.1;
+      pVel[i * 3 + 2] = (Math.random() - 0.5) * 0.6;
+      pLife[i] = 1.0;
+      return;
+    }
+  }
+}
 
-// muzzle flash
-const flashMat = new THREE.MeshBasicMaterial({ color: 0xffd700, transparent: true, opacity: 0 });
-const flash = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), flashMat);
-flash.position.set(1.3, 1.0, 0.12);
-soldier.add(flash);
+// ---------- animation state ----------
+let time = 0;
+const runSpeed = 0.16; // world units per frame-ish
+let soldierX = 0;
 
-// animation
-let t = 0;
-const freq = 7.5;
+// camera target rig
+const camTarget = new THREE.Vector3(0, 2, 0);
+const camOffset = new THREE.Vector3(0, 5.5, 13);
 
 function animate() {
   requestAnimationFrame(animate);
-  const dt = 0.016;
-  t += dt;
 
-  const phase = t * freq;
+  const dt = 0.016;
+  time += dt;
+
+  const phase = time * 9; // run cadence
   const s = Math.sin(phase);
   const c = Math.cos(phase);
 
-  // run cycle: legs opposite, arms opposite, vertical bob
-  const legAmp = 0.85;
-  legL.rotation.x = s * legAmp;
-  legR.rotation.x = -s * legAmp;
+  // ---- run cycle gait ----
+  // hips bob
+  const bob = Math.abs(s) * 0.05;
+  hips.position.y = 0.95 + bob;
 
-  // knee bend on swing back
-  const kneeBendL = Math.max(0, -s) * 0.6;
-  const kneeBendR = Math.max(0, s) * 0.6;
-  shinL.rotation.x = kneeBendL;
-  shinR.rotation.x = kneeBendR;
+  // legs: opposite phases
+  thighL.rotation.x = s * 0.9;
+  thighR.rotation.x = -s * 0.9;
+  // knee bend when leg swings back
+  kneeL.rotation.x = Math.max(0, -s) * 1.1;
+  kneeR.rotation.x = Math.max(0, s) * 1.1;
+  // ankles counteract
+  ankleL.rotation.x = -s * 0.4;
+  ankleR.rotation.x = s * 0.4;
 
-  armL.rotation.x = -s * 0.65;
-  armR.rotation.x = s * 0.65;
+  // arms counter to legs
+  shoulderL.rotation.x = -s * 0.9;
+  shoulderR.rotation.x = s * 0.9;
+  elbowL.rotation.x = Math.max(0, s) * 0.8;
+  elbowR.rotation.x = Math.max(0, -s) * 0.8;
 
-  // vertical bob (twice per stride)
-  const bob = Math.abs(s) * 0.06;
-  soldier.position.y = bob;
+  // torso lean & rotation
+  chest.rotation.x = 0.12;
+  chest.rotation.z = s * 0.08;
+  chest.rotation.y = -s * 0.1;
 
-  // slight forward lean
-  soldier.rotation.x = 0.08;
-  soldier.rotation.z = s * 0.02;
+  // head subtle
+  neck.rotation.x = 0.05;
 
-  // rifle follows right arm
-  rifle.rotation.x = s * 0.12;
-  rifle.position.y = 1.0 + Math.abs(s) * 0.02;
+  // rifle recoil-ish bob
+  rifle.rotation.x = s * 0.15;
+  rifle.position.y = 0.42 + Math.abs(s) * 0.03;
 
-  // muzzle flash on right leg forward
-  const flashOn = s > 0.92;
-  flashMat.opacity = flashOn ? 0.85 : 0;
-  flash.scale.setScalar(flashOn ? 1.3 : 0.5);
-
-  // traverse: soldier moves right-to-left through scene, loop
-  const cycle = (t * 2.5) % 24;
-  soldier.position.x = 8 - cycle;
+  // traverse soldier through scene (loop)
+  soldierX += runSpeed;
+  if (soldierX > 24) soldierX = -24;
+  soldier.position.x = soldierX;
   soldier.position.z = 0;
+  soldier.position.y = bob; // keep bob at root too
 
-  // scenery scrolls opposite
-  trees.children.forEach((tr, i) => {
-    tr.position.x += 0.0; // keep static, let soldier pass
-  });
-  stripes.position.x = (t * 2.5 * 2) % 4;
+  // dust puffs on foot plant
+  const footLZ = footL.getWorldPosition(new THREE.Vector3());
+  const footRZ = footR.getWorldPosition(new THREE.Vector3());
+  if (Math.abs(s) < 0.08 && Math.random() < 0.15) {
+    spawnDust(soldierX - 0.15 + Math.random() * 0.3, -2 + (Math.random() - 0.5));
+  }
 
-  // camera follows
-  camera.position.x = soldier.position.x;
-  camera.position.y = 5;
-  camera.position.z = 14;
-  camera.lookAt(soldier.position.x, 2, 0);
+  // update particles
+  let any = false;
+  for (let i = 0; i < particleCount; i++) {
+    if (pLife[i] > 0) {
+      pLife[i] -= dt * 1.5;
+      pPos[i * 3] += pVel[i * 3];
+      pPos[i * 3 + 1] += pVel[i * 3 + 1];
+      pPos[i * 3 + 2] += pVel[i * 3 + 2];
+      pVel[i * 3 + 1] -= dt * 0.8; // gravity
+      any = true;
+    }
+  }
+  if (any) particleGeo.attributes.position.needsUpdate = true;
 
-  // ground grid scroll
-  grid.position.x = soldier.position.x;
-  grid.position.z = 0;
+  // camera smooth follow
+  camTarget.set(soldierX, 2, 0);
+  camera.position.lerpVectors(camTarget, camOffset, 0.12);
+  camera.lookAt(camTarget);
 
-  renderer.render(scene, camera);
+  // scroll stripes
+  stripes.position.x = (soldierX * 2) % 6 - 3;
+
+  composer.render();
 }
-
-const grid = new THREE.GridHelper(200, 40, 0x2d5a1a, 0x3a6b22);
-grid.position.y = 0.01;
-grid.receiveShadow = true;
-scene.add(grid);
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  bloom.size.set(innerWidth, innerHeight);
 });
 
-loading.style.display = 'none';
-animate();
+setTimeout(() => {
+  loaderEl.style.opacity = '0';
+  setTimeout(() => loaderEl.remove(), 400);
+  animate();
+}, 600);
 </script>
 </body>
 </html>
