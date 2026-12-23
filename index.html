@@ -338,6 +338,11 @@ function animate() {
   renderer.render(scene, camera);
 }
 
+const grid = new THREE.GridHelper(200, 40, 0x2d5a1a, 0x3a6b22);
+grid.position.y = 0.01;
+grid.receiveShadow = true;
+scene.add(grid);
+
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
