@@ -3,475 +3,178 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Soldier Running — Three.js Ultra</title>
+<title>Soldier Running</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1021; font-family: system-ui, -apple-system, sans-serif; }
-  canvas { display: block; width: 100%; height: 100%; }
-  #ui { position: fixed; top: 16px; left: 16px; color: #e2e8f0; pointer-events: none; z-index: 20; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
-  #ui h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px; }
-  #ui p { font-size: 12.5px; opacity: .75; line-height: 1.4; }
-  #loader { position: fixed; inset: 0; background: #0b1021; display: grid; place-items: center; color: #94a3b8; font-size: 14px; z-index: 50; transition: opacity .4s; }
-  .spinner { width: 44px; height: 44px; border: 3px solid rgba(56,189,248,.25); border-top-color: #38bdf8; border-radius: 50%; animation: spin .8s linear infinite; margin-bottom: 12px; }
-  @keyframes spin { to { transform: rotate(360deg); } }
+  body {
+    height: 100vh;
+    background: linear-gradient(180deg, #1e3a8a 0%, #3b82f6 25%, #60a5fa 50%, #86efac 70%, #4ade80 100%);
+    overflow: hidden;
+    font-family: system-ui, sans-serif;
+  }
+  .sun { position: absolute; top: 20px; right: 80px; width: 70px; height: 70px; background: radial-gradient(circle, #fef9c3, #facc15); border-radius: 50%; box-shadow: 0 0 80px #facc15, 0 0 160px rgba(250,204,21,.4); }
+  .cloud { position: absolute; background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,.6)); border-radius: 50px; filter: blur(1px); animation: cloudDrift 25s linear infinite; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+  .cloud.c1 { width: 140px; height: 46px; top: 50px; left: -140px; }
+  .cloud.c2 { width: 200px; height: 58px; top: 110px; left: -200px; animation-delay: 9s; }
+  .cloud.c3 { width: 110px; height: 38px; top: 30px; left: -110px; animation-delay: 17s; }
+  .cloud::before, .cloud::after { content: ""; position: absolute; background: inherit; border-radius: 50%; }
+  .cloud::before { top: -18px; left: 20px; width: 60px; height: 40px; }
+  .cloud::after { top: -12px; right: 24px; width: 50px; height: 34px; }
+  @keyframes cloudDrift { 0% { transform: translateX(0); } 100% { transform: translateX(130vw); } }
+  .mountain { position: absolute; bottom: 130px; width: 0; height: 0; border-left: 200px solid transparent; border-right: 200px solid transparent; border-bottom: 120px solid #334155; opacity: .7; }
+  .mountain.m2 { left: 30%; border-bottom-color: #475569; transform: scale(.8); opacity: .5; }
+  .mountain.m3 { left: 60%; border-bottom-color: #1e293b; transform: scale(1.1); opacity: .6; }
+  .tree { position: absolute; bottom: 130px; }
+  .tree .trunk { width: 8px; height: 40px; background: linear-gradient(#78350f, #451a03); margin: 0 auto; }
+  .tree .leaves { width: 50px; height: 50px; background: radial-gradient(circle, #22c55e, #15803d); border-radius: 50%; margin: -40px auto 0; box-shadow: 0 4px 8px rgba(0,0,0,.3); }
+  .scene { position: absolute; bottom: 130px; left: 0; animation: run 6s linear infinite; }
+  .soldier { position: relative; width: 118px; height: 222px; animation: bob 0.3s ease-in-out infinite alternate; filter: drop-shadow(0 10px 10px rgba(0,0,0,.5)); }
+  .helmet { width: 56px; height: 32px; background: linear-gradient(180deg, #6b7280 0%, #374151 50%, #1f2937 100%); border-radius: 28px 28px 6px 6px; margin: 0 auto; position: relative; box-shadow: inset 0 -3px 6px rgba(0,0,0,.5), 0 2px 4px rgba(0,0,0,.4); }
+  .helmet .strap { position: absolute; bottom: -2px; left: 4px; right: 4px; height: 3px; background: #111827; border-radius: 2px; }
+  .helmet .goggle { position: absolute; bottom: 4px; left: 6px; width: 44px; height: 13px; background: linear-gradient(180deg, #1e3a8a, #0f172a); border-radius: 6px; border: 1px solid #374151; box-shadow: inset 0 1px 2px rgba(255,255,255,.2), 0 1px 2px rgba(0,0,0,.4); }
+  .helmet .goggle::after { content: ""; position: absolute; top: 2px; left: 4px; width: 36px; height: 3px; background: rgba(255,255,255,.3); border-radius: 2px; }
+  .helmet .antenna { position: absolute; top: -14px; right: 6px; width: 2px; height: 16px; background: #111827; transform: rotate(8deg); }
+  .helmet .antenna::after { content: ""; position: absolute; top: -3px; left: -2px; width: 6px; height: 6px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 6px #22c55e; animation: blink 1.5s infinite; }
+  @keyframes blink { 0%,50% { opacity: 1; } 51%,100% { opacity: .3; } }
+  .head { width: 46px; height: 34px; background: linear-gradient(180deg, #fcd9b6, #e8b88a, #d4a06a); border-radius: 8px; margin: -2px auto 0; position: relative; box-shadow: inset 0 2px 4px rgba(0,0,0,.2); }
+  .eye { position: absolute; top: 13px; width: 7px; height: 7px; background: #1f2937; border-radius: 50%; }
+  .eye.l { left: 9px; } .eye.r { right: 9px; }
+  .eye::after { content: ""; position: absolute; top: 1px; left: 1px; width: 2px; height: 2px; background: #fff; border-radius: 50%; }
+  .nose { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); width: 4px; height: 8px; background: #d4a06a; border-radius: 2px; }
+  .mouth { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); width: 16px; height: 5px; border-bottom: 2px solid #92400e; border-radius: 0 0 9px 9px; }
+  .neck { width: 18px; height: 11px; background: linear-gradient(180deg, #e8b88a, #d4a06a); margin: 0 auto; border-radius: 4px; }
+  .torso { width: 62px; height: 76px; background: linear-gradient(135deg, #166534, #14532d); margin: 0 auto; border-radius: 10px 10px 6px 6px; position: relative; box-shadow: inset 0 3px 8px rgba(255,255,255,.18), 0 2px 4px rgba(0,0,0,.3); }
+  .camo { position: absolute; inset: 4px; background: radial-gradient(circle at 15% 25%, #365314 0 9px, transparent 10px), radial-gradient(circle at 75% 55%, #14532d 0 11px, transparent 12px), radial-gradient(circle at 45% 80%, #166534 0 8px, transparent 9px); opacity: .6; }
+  .vest { position: absolute; top: 8px; left: 6px; right: 6px; bottom: 8px; background: linear-gradient(180deg, #1f2937, #111827); border-radius: 6px; opacity: .88; box-shadow: inset 0 1px 3px rgba(255,255,255,.1), 0 2px 3px rgba(0,0,0,.4); }
+  .pouch { position: absolute; bottom: 10px; left: 8px; width: 18px; height: 14px; background: linear-gradient(#374151, #1f2937); border-radius: 3px; box-shadow: inset 0 1px 2px rgba(0,0,0,.6), 0 1px 2px rgba(0,0,0,.4); }
+  .pouch.r { left: auto; right: 8px; }
+  .shoulder { position: absolute; top: 4px; width: 13px; height: 13px; background: linear-gradient(#14532d, #052e16); border-radius: 4px; box-shadow: 0 2px 3px rgba(0,0,0,.4); }
+  .shoulder.l { left: -4px; } .shoulder.r { right: -4px; }
+  .collar { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 20px; height: 8px; background: linear-gradient(#14532d, #052e16); border-radius: 4px 4px 0 0; }
+  .arm { position: absolute; top: 74px; width: 15px; height: 58px; background: linear-gradient(180deg, #166534, #14532d); border-radius: 7px; transform-origin: top center; box-shadow: inset 0 2px 4px rgba(255,255,255,.12); }
+  .arm.l { left: 6px; animation: armL 0.3s ease-in-out infinite alternate; }
+  .arm.r { right: 6px; animation: armR 0.3s ease-in-out infinite alternate; }
+  .glove { position: absolute; bottom: -11px; left: -1px; width: 17px; height: 17px; background: linear-gradient(#1f2937, #111827); border-radius: 50%; opacity: .85; box-shadow: 0 2px 3px rgba(0,0,0,.4); }
+  .backpack { position: absolute; top: 78px; left: -16px; width: 24px; height: 50px; background: linear-gradient(180deg, #374151, #1f2937); border-radius: 4px 4px 8px 8px; box-shadow: inset 0 2px 4px rgba(255,255,255,.1), 0 2px 4px rgba(0,0,0,.4); }
+  .backpack .panel { position: absolute; top: 8px; left: 3px; right: 3px; height: 6px; background: rgba(255,255,255,.15); border-radius: 2px; }
+  .backpack .pocket { position: absolute; bottom: 8px; left: 3px; right: 3px; height: 16px; background: repeating-linear-gradient(90deg, transparent 0 4px, rgba(0,0,0,.3) 4px 5px); border-radius: 2px; }
+  .radio { position: absolute; top: 80px; right: -6px; width: 14px; height: 20px; background: linear-gradient(#374151, #1f2937); border-radius: 3px; box-shadow: 0 2px 3px rgba(0,0,0,.4); }
+  .radio .antenna { position: absolute; top: -24px; left: 6px; width: 1.5px; height: 26px; background: #111827; transform: rotate(-6deg); }
+  .radio .antenna::after { content: ""; position: absolute; top: -2px; left: -2px; width: 5px; height: 5px; background: #ef4444; border-radius: 50%; box-shadow: 0 0 4px #ef4444; }
+  .rifle { position: absolute; top: 82px; left: 76px; width: 104px; height: 13px; background: linear-gradient(180deg, #374151, #1f2937, #111827); border-radius: 3px; transform: rotate(-9deg); transform-origin: left center; box-shadow: 0 3px 5px rgba(0,0,0,.6); }
+  .rifle .barrel { position: absolute; right: -32px; top: 2px; width: 34px; height: 7px; background: linear-gradient(#1f2937, #000); border-radius: 0 3px 3px 0; }
+  .rifle .muzzle { position: absolute; right: -36px; top: 0; width: 6px; height: 13px; background: #111827; border-radius: 2px; }
+  .rifle .scope { position: absolute; top: -11px; left: 26px; width: 28px; height: 11px; background: linear-gradient(#4b5563, #1f2937); border-radius: 5px; }
+  .rifle .scope::after { content: ""; position: absolute; top: 2px; left: 4px; width: 20px; height: 7px; background: linear-gradient(#1e3a8a, #0f172a); border-radius: 3px; }
+  .rifle .stock { position: absolute; left: -20px; top: 0; width: 22px; height: 13px; background: linear-gradient(#78350f, #451a03); border-radius: 4px 0 0 4px; }
+  .rifle .grip { position: absolute; left: 8px; top: 13px; width: 11px; height: 18px; background: linear-gradient(#78350f, #451a03); border-radius: 3px; transform: skewX(-8deg); }
+  .rifle .mag { position: absolute; bottom: -16px; left: 36px; width: 11px; height: 20px; background: linear-gradient(#1f2937, #111827); border-radius: 2px 2px 4px 4px; }
+  .rifle .rail { position: absolute; top: 0; left: 16px; right: 30px; height: 3px; background: rgba(255,255,255,.12); border-radius: 2px; }
+  .muzzleFlash { position: absolute; top: 80px; left: 172px; width: 46px; height: 46px; background: radial-gradient(circle, rgba(255,240,140,.95), rgba(255,140,0,.7) 35%, rgba(255,60,0,.4) 60%, transparent 75%); border-radius: 50%; opacity: 0; animation: flash 1.1s ease-out infinite; transform-origin: center; filter: blur(1px); }
+  @keyframes flash { 0%,82% { opacity: 0; transform: scale(.3); } 85% { opacity: 1; transform: scale(1.3); } 100% { opacity: 0; transform: scale(.7); } }
+  .leg { position: absolute; bottom: 0; width: 17px; height: 76px; background: linear-gradient(180deg, #1f2937, #111827); border-radius: 8px; transform-origin: top center; box-shadow: inset 0 2px 4px rgba(255,255,255,.08); }
+  .leg.l { left: 30px; animation: legL 0.3s ease-in-out infinite alternate; }
+  .leg.r { right: 30px; animation: legR 0.3s ease-in-out infinite alternate; }
+  .kneepad { position: absolute; top: 30px; left: 0; width: 17px; height: 22px; background: linear-gradient(#4b5563, #1f2937); border-radius: 4px; opacity: .85; box-shadow: 0 2px 3px rgba(0,0,0,.4); }
+  .boot { position: absolute; bottom: -9px; width: 26px; height: 13px; background: linear-gradient(180deg, #111827, #000); border-radius: 4px 4px 2px 2px; box-shadow: 0 3px 4px rgba(0,0,0,.5); }
+  .leg.l .boot { left: -5px; } .leg.r .boot { right: -5px; }
+  .boot::after { content: ""; position: absolute; top: 2px; left: 3px; right: 3px; height: 2px; background: rgba(255,255,255,.15); border-radius: 1px; }
+  .lace { position: absolute; top: 4px; left: 6px; width: 14px; height: 1px; background: rgba(255,255,255,.4); box-shadow: 0 3px 0 rgba(255,255,255,.3), 0 6px 0 rgba(255,255,255,.2); }
+  .ground { position: absolute; bottom: 0; width: 100%; height: 130px; background: linear-gradient(180deg, #5d4037, #3e2723 30%, #212121 70%, #000); }
+  .grass { position: absolute; bottom: 130px; width: 100%; height: 16px; background: repeating-linear-gradient(90deg, #66bb6a 0 5px, #4caf50 5px 10px, #81c784 10px 15px, #388e3c 15px 20px); box-shadow: 0 -2px 4px rgba(0,0,0,.3); }
+  .rock { position: absolute; bottom: 126px; width: 30px; height: 16px; background: linear-gradient(180deg, #9e9e9e, #616161, #424242); border-radius: 50% 50% 30% 30%; box-shadow: 0 3px 5px rgba(0,0,0,.4), inset 0 2px 3px rgba(255,255,255,.2); }
+  .dust { position: absolute; bottom: 134px; width: 28px; height: 9px; background: rgba(255,255,255,.55); border-radius: 50%; filter: blur(2px); animation: dust 0.55s ease-out infinite; }
+  .dust.d2 { animation-delay: .28s; left: 52px; }
+  .dust.d3 { animation-delay: .14s; left: 94px; width: 20px; }
+  .dust.d4 { animation-delay: .42s; left: 30px; width: 16px; }
+  @keyframes dust { 0% { transform: scale(.5) translateY(0); opacity: .85; } 100% { transform: scale(2.4) translateY(-14px); opacity: 0; } }
+  @keyframes run { 0% { left: -220px; } 100% { left: 110%; } }
+  @keyframes bob { 0% { transform: translateY(0) rotate(-1.5deg); } 100% { transform: translateY(-11px) rotate(1.5deg); } }
+  @keyframes armL { 0% { transform: rotate(28deg); } 100% { transform: rotate(-28deg); } }
+  @keyframes armR { 0% { transform: rotate(-28deg); } 100% { transform: rotate(28deg); } }
+  @keyframes legL { 0% { transform: rotate(-38deg); } 100% { transform: rotate(38deg); } }
+  @keyframes legR { 0% { transform: rotate(38deg); } 100% { transform: rotate(-38deg); } }
+  .title { position: absolute; top: 16px; width: 100%; text-align: center; color: #fff; font-weight: 800; font-size: 22px; text-shadow: 0 2px 4px rgba(0,0,0,.6); }
+  .subtitle { position: absolute; top: 46px; width: 100%; text-align: center; color: #fff; font-size: 13px; opacity: .85; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  .splash { position: absolute; bottom: 132px; width: 8px; height: 8px; background: #5d4037; border-radius: 50%; animation: splash 0.6s ease-out infinite; }
+  .splash.s2 { animation-delay: .3s; left: 40px; }
+  .splash.s3 { animation-delay: .15s; left: 75px; width: 6px; height: 6px; }
+  @keyframes splash { 0% { transform: scale(.4) translateY(0); opacity: .9; } 100% { transform: scale(1.6) translateY(-10px); opacity: 0; } }
+  .rain { position: absolute; inset: 0; pointer-events: none; }
+  .drop { position: absolute; width: 1px; height: 14px; background: linear-gradient(transparent, rgba(255,255,255,.6)); animation: rain 0.6s linear infinite; }
+  @keyframes rain { 0% { transform: translateY(-20px); opacity: .8; } 100% { transform: translateY(100vh); opacity: .2; } }
 </style>
 </head>
 <body>
-<div id="loader"><div class="spinner"></div><div>Loading soldier…</div></div>
-<div id="ui">
-  <h1>Soldier Running</h1>
-  <p>Three.js · procedural 3D · run cycle · dynamic lighting · particles</p>
-</div>
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-  }
-}
-</script>
-<script type="module">
-import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-
-const loaderEl = document.getElementById('loader');
-
-// ---------- scene ----------
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b1021);
-scene.fog = new THREE.FogExp2(0x0b1021, 0.022);
-
-const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 500);
-camera.position.set(0, 5.5, 13);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-document.body.appendChild(renderer.domElement);
-
-// ---------- post processing ----------
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.6, 0.4, 0.85);
-bloom.threshold = 0.15;
-bloom.strength = 1.1;
-bloom.radius = 0.5;
-composer.addPass(bloom);
-
-// ---------- lights ----------
-const hemi = new THREE.HemisphereLight(0x4a6fa5, 0x2b3a4a, 0.5);
-scene.add(hemi);
-
-const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-sun.position.set(20, 30, 10);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.near = 0.5;
-sun.shadow.camera.far = 120;
-sun.shadow.camera.left = -35;
-sun.shadow.camera.right = 35;
-sun.shadow.camera.top = 35;
-sun.shadow.camera.bottom = -35;
-sun.shadow.bias = -0.0005;
-scene.add(sun);
-
-const sunGlow = new THREE.PointLight(0xffd700, 2, 40);
-sunGlow.position.copy(sun.position);
-scene.add(sunGlow);
-
-// ---------- materials ----------
-const matSkin = new THREE.MeshStandardMaterial({ color: 0xe8b88a, roughness: 0.55, metalness: 0.05 });
-const matUniform = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.75, metalness: 0.1 });
-const matVest = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.65, metalness: 0.35 });
-const matHelmet = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.45, metalness: 0.5 });
-const matBoot = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 });
-const matGun = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.35, metalness: 0.7 });
-const matWood = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
-const matBackpack = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.7 });
-const matGlove = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.6 });
-const matGrass = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 1 });
-const matRock = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9 });
-
-function box(w, h, d, mat, x, y, z) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  m.position.set(x, y, z);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  return m;
-}
-
-// ---------- ground ----------
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(400, 400),
-  new THREE.MeshStandardMaterial({ color: 0x2d4a1a, roughness: 1 })
-);
-ground.rotation.x = -Math.PI / 2;
-ground.receiveShadow = true;
-scene.add(ground);
-
-// terrain tufts
-const tufts = new THREE.Group();
-scene.add(tufts);
-const tuftGeo = new THREE.ConeGeometry(0.25, 0.9, 6);
-for (let i = 0; i < 120; i++) {
-  const t = new THREE.Mesh(tuftGeo, matGrass);
-  t.position.set((Math.random() - 0.5) * 300, 0.45, (Math.random() - 0.5) * 300);
-  t.rotation.x = (Math.random() - 0.5) * 0.6;
-  t.rotation.z = (Math.random() - 0.5) * 0.6;
-  t.scale.setScalar(0.6 + Math.random() * 0.8);
-  t.castShadow = true;
-  tufts.add(t);
-}
-// rocks
-const rocks = new THREE.Group();
-scene.add(rocks);
-for (let i = 0; i < 60; i++) {
-  const r = new THREE.Mesh(
-    new THREE.DodecahedronGeometry(0.5 + Math.random() * 0.8, 0),
-    matRock
-  );
-  r.position.set((Math.random() - 0.5) * 300, 0.3 + Math.random() * 0.4, (Math.random() - 0.5) * 300);
-  r.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
-  r.scale.setScalar(0.7 + Math.random() * 0.7);
-  r.castShadow = true;
-  r.receiveShadow = true;
-  rocks.add(r);
-}
-
-// scrolling ground stripes for speed feel
-const stripes = new THREE.Group();
-scene.add(stripes);
-for (let i = -25; i <= 25; i++) {
-  const s = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 400), new THREE.MeshBasicMaterial({ color: 0x1f3d16, transparent: true, opacity: 0.5 }));
-  s.rotation.x = -Math.PI / 2;
-  s.position.set(i * 3, 0.02, 0);
-  stripes.add(s);
-}
-
-// ---------- sky / sun ----------
-const sunSprite = new THREE.Mesh(
-  new THREE.SphereGeometry(1.2, 24, 24),
-  new THREE.MeshBasicMaterial({ color: 0xffd700 })
-);
-sunSprite.position.copy(sun.position);
-scene.add(sunSprite);
-
-// ---------- soldier rig ----------
-const soldier = new THREE.Group();
-soldier.position.set(0, 0, 0);
-scene.add(soldier);
-
-// helper to create joint group
-function joint() { return new THREE.Group(); }
-
-// HIPS / PELVIS (visible mesh so legs attach to something)
-const hips = joint();
-hips.position.y = 0.75;
-soldier.add(hips);
-const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.32, 0.24), matUniform);
-pelvis.position.y = -0.16;
-pelvis.castShadow = true;
-hips.add(pelvis);
-
-// SPINE / CHEST (visible torso)
-const abdomen = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.5, 0.26), matUniform);
-abdomen.position.y = 0.16;
-abdomen.castShadow = true;
-hips.add(abdomen);
-
-const spine = joint();
-spine.position.y = 0.42;
-hips.add(spine);
-const chest = joint();
-chest.position.y = 0.45;
-spine.add(chest);
-const chestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.42, 0.3), matUniform);
-chestMesh.position.y = 0.22;
-chestMesh.castShadow = true;
-chest.add(chestMesh);
-const vestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.32), matVest);
-vestMesh.position.y = 0.22;
-chest.add(vestMesh);
-
-// NECK / HEAD
-const neck = joint();
-neck.position.y = 0.32;
-chest.add(neck);
-const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 24), matSkin);
-head.position.y = 0.3;
-head.castShadow = true;
-neck.add(head);
-// face details
-const brow = box(0.16, 0.03, 0.14, matSkin, 0, 0.05, 0.11); neck.add(brow);
-const eyeL = box(0.055, 0.055, 0.04, new THREE.MeshStandardMaterial({ color: 0x111 }), -0.075, 0.04, 0.13); neck.add(eyeL);
-const eyeR = box(0.055, 0.055, 0.04, new THREE.MeshStandardMaterial({ color: 0x111 }), 0.075, 0.04, 0.13); neck.add(eyeR);
-
-// helmet
-const helmet = joint();
-helmet.position.set(0, 0.31, 0);
-neck.add(helmet);
-const helmShell = new THREE.Mesh(new THREE.SphereGeometry(0.33, 24, 24, 0, Math.PI * 2, 0, Math.PI / 2 + 0.3), matHelmet);
-helmShell.position.y = 0.02;
-helmet.add(helmShell);
-const helmVisor = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.16), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.1 }));
-helmVisor.position.set(0, -0.04, 0.22);
-helmet.add(helmVisor);
-const helmBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.04, 24), matHelmet);
-helmBrim.position.y = -0.04;
-helmet.add(helmBrim);
-
-// LEFT ARM (shoulder -> upper -> forearm -> hand)
-const shoulderL = joint();
-shoulderL.position.set(-0.22, 0.28, 0);
-chest.add(shoulderL);
-const upperL = joint(); upperL.position.set(0, -0.05, 0); shoulderL.add(upperL);
-const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.42, 14), matUniform);
-armL.position.y = -0.21;
-armL.rotation.x = 0.2;
-upperL.add(armL);
-const elbowL = joint(); elbowL.position.set(0, -0.43, 0); armL.add(elbowL);
-const forearmL = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.058, 0.4, 14), matUniform);
-forearmL.position.y = -0.2;
-elbowL.add(forearmL);
-const wristL = joint(); wristL.position.set(0, -0.41, 0); forearmL.add(wristL);
-const handL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 14), matSkin);
-handL.position.y = -0.09;
-wristL.add(handL);
-const gloveL = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 14), matGlove);
-gloveL.position.copy(handL.position);
-wristL.add(gloveL);
-
-// RIGHT ARM
-const shoulderR = joint();
-shoulderR.position.set(0.22, 0.28, 0);
-chest.add(shoulderR);
-const upperR = joint(); upperR.position.set(0, -0.05, 0); shoulderR.add(upperR);
-const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.42, 14), matUniform);
-armR.position.y = -0.21;
-armR.rotation.x = 0.2;
-upperR.add(armR);
-const elbowR = joint(); elbowR.position.set(0, -0.43, 0); armR.add(elbowR);
-const forearmR = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.058, 0.4, 14), matUniform);
-forearmR.position.y = -0.2;
-elbowR.add(forearmR);
-const wristR = joint(); wristR.position.set(0, -0.41, 0); forearmR.add(wristR);
-const handR = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 14), matSkin);
-handR.position.y = -0.09;
-wristR.add(handR);
-const gloveR = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 14), matGlove);
-gloveR.position.copy(handR.position);
-wristR.add(gloveR);
-
-// LEFT LEG (hips -> thigh -> knee -> shin -> ankle -> boot)
-const thighL = joint(); thighL.position.set(-0.15, -0.08, 0); hips.add(thighL);
-const legUpperL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.45, 14), matUniform);
-legUpperL.position.y = -0.23;
-legUpperL.rotation.x = 0.15;
-thighL.add(legUpperL);
-const kneeL = joint(); kneeL.position.set(0, -0.46, 0); legUpperL.add(kneeL);
-const legLowerL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.42, 14), matUniform);
-legLowerL.position.y = -0.21;
-legLowerL.rotation.x = -0.1;
-kneeL.add(legLowerL);
-const ankleL = joint(); ankleL.position.set(0, -0.43, 0); legLowerL.add(ankleL);
-const footL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.3), matBoot);
-footL.position.set(0, -0.08, 0.06);
-ankleL.add(footL);
-
-// RIGHT LEG
-const thighR = joint(); thighR.position.set(0.15, -0.08, 0); hips.add(thighR);
-const legUpperR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.45, 14), matUniform);
-legUpperR.position.y = -0.23;
-legUpperR.rotation.x = 0.15;
-thighR.add(legUpperR);
-const kneeR = joint(); kneeR.position.set(0, -0.46, 0); legUpperR.add(kneeR);
-const legLowerR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.42, 14), matUniform);
-legLowerR.position.y = -0.21;
-legLowerR.rotation.x = -0.1;
-kneeR.add(legLowerR);
-const ankleR = joint(); ankleR.position.set(0, -0.43, 0); legLowerR.add(ankleR);
-const footR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.3), matBoot);
-footR.position.set(0, -0.08, 0.06);
-ankleR.add(footR);
-
-// backpack
-const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.48, 0.22), matBackpack);
-backpack.position.set(-0.26, 0.42, -0.12);
-backpack.castShadow = true;
-chest.add(backpack);
-const strapLm = box(0.05, 0.45, 0.05, new THREE.MeshStandardMaterial({ color: 0x111827 }), -0.13, 0.45, 0.14);
-const strapRm = box(0.05, 0.45, 0.05, new THREE.MeshStandardMaterial({ color: 0x111827 }), 0.13, 0.45, 0.14);
-chest.add(strapLm, strapRm);
-
-// rifle — held in right hand
-const rifle = new THREE.Group();
-rifle.position.set(0.02, -0.1, 0.02);
-rifle.rotation.z = -0.4;
-wristR.add(rifle);
-const rBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.05, 12), matGun);
-rBarrel.rotation.z = Math.PI / 2;
-rBarrel.position.set(0.52, -0.02, 0);
-rifle.add(rBarrel);
-const rStock = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.09), matWood);
-rStock.position.set(-0.15, -0.01, 0);
-rifle.add(rStock);
-const rGrip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.2, 0.09), matWood);
-rGrip.position.set(0.04, -0.14, 0);
-rGrip.rotation.z = 0.25;
-rifle.add(rGrip);
-const rMag = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.22, 0.075), matGun);
-rMag.position.set(0.25, -0.15, 0);
-rMag.rotation.z = 0.12;
-rifle.add(rMag);
-const rScope = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.18, 12), matGun);
-rScope.rotation.z = Math.PI / 2;
-rScope.position.set(0.36, 0.08, 0);
-rifle.add(rScope);
-const rLens = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.018, 12), new THREE.MeshStandardMaterial({ color: 0x1e3a8a, metalness: 0.8, roughness: 0.2 }));
-rLens.rotation.z = Math.PI / 2;
-rLens.position.set(0.45, 0.08, 0);
-rifle.add(rLens);
-const rMuzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.018, 0.05, 12), matGun);
-rMuzzle.rotation.z = Math.PI / 2;
-rMuzzle.position.set(1.06, -0.02, 0);
-rifle.add(rMuzzle);
-
-// ---------- particles ----------
-const particleGeo = new THREE.BufferGeometry();
-const particleCount = 60;
-const pPos = new Float32Array(particleCount * 3);
-const pVel = new Float32Array(particleCount * 3);
-const pLife = new Float32Array(particleCount);
-for (let i = 0; i < particleCount; i++) {
-  pLife[i] = -1;
-}
-particleGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-const particles = new THREE.Points(particleGeo, new THREE.PointsMaterial({ color: 0xd1d5db, size: 0.12, transparent: true, opacity: 0.6, sizeAttenuation: true }));
-scene.add(particles);
-
-function spawnDust(x, z) {
-  for (let i = 0; i < particleCount; i++) {
-    if (pLife[i] <= 0) {
-      pPos[i * 3] = x;
-      pPos[i * 3 + 1] = 0.15;
-      pPos[i * 3 + 2] = z;
-      pVel[i * 3] = (Math.random() - 0.5) * 0.6;
-      pVel[i * 3 + 1] = Math.random() * 0.4 + 0.1;
-      pVel[i * 3 + 2] = (Math.random() - 0.5) * 0.6;
-      pLife[i] = 1.0;
-      return;
+  <div class="sun"></div>
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+  <div class="cloud c3"></div>
+  <div class="mountain" style="left:5%"></div>
+  <div class="mountain m2"></div>
+  <div class="mountain m3"></div>
+  <div class="tree" style="left:10%"><div class="trunk"></div><div class="leaves"></div></div>
+  <div class="tree" style="left:88%"><div class="trunk"></div><div class="leaves"></div></div>
+  <div class="title">Soldier Running</div>
+  <div class="subtitle">Pure CSS · no Three.js · no JS</div>
+  <div class="scene">
+    <div class="soldier">
+      <div class="helmet"><div class="strap"></div><div class="goggle"></div><div class="antenna"></div></div>
+      <div class="head">
+        <span class="eye l"></span><span class="eye r"></span>
+        <div class="nose"></div>
+        <div class="mouth"></div>
+      </div>
+      <div class="neck"></div>
+      <div class="torso">
+        <div class="camo"></div>
+        <div class="collar"></div>
+        <div class="vest"><div class="pouch"></div><div class="pouch r"></div></div>
+        <div class="shoulder l"></div>
+        <div class="shoulder r"></div>
+      </div>
+      <div class="backpack"><div class="panel"></div><div class="pocket"></div></div>
+      <div class="radio"><div class="antenna"></div></div>
+      <div class="arm l"><div class="glove"></div></div>
+      <div class="arm r"><div class="glove"></div></div>
+      <div class="rifle">
+        <div class="stock"></div>
+        <div class="grip"></div>
+        <div class="scope"></div>
+        <div class="mag"></div>
+        <div class="barrel"></div>
+        <div class="muzzle"></div>
+        <div class="rail"></div>
+      </div>
+      <div class="muzzleFlash"></div>
+      <div class="leg l"><div class="kneepad"></div><div class="lace"></div><div class="boot"></div></div>
+      <div class="leg r"><div class="kneepad"></div><div class="lace"></div><div class="boot"></div></div>
+    </div>
+  </div>
+  <div class="dust"></div>
+  <div class="dust d2"></div>
+  <div class="dust d3"></div>
+  <div class="dust d4"></div>
+  <div class="splash"></div>
+  <div class="splash s2"></div>
+  <div class="splash s3"></div>
+  <div class="grass"></div>
+  <div class="rock" style="left:12%"></div>
+  <div class="rock" style="left:55%; width:20px; height:11px;"></div>
+  <div class="rock" style="left:80%; width:34px; height:18px;"></div>
+  <div class="rock" style="left:25%; width:16px; height:9px;"></div>
+  <div class="ground"></div>
+  <div class="rain" id="rain"></div>
+  <script>
+    const r = document.getElementById('rain');
+    for (let i = 0; i < 80; i++) {
+      const d = document.createElement('div');
+      d.className = 'drop';
+      d.style.left = Math.random() * 100 + 'vw';
+      d.style.animationDelay = Math.random() * 0.6 + 's';
+      d.style.animationDuration = (0.4 + Math.random() * 0.4) + 's';
+      r.appendChild(d);
     }
-  }
-}
-
-// ---------- animation state ----------
-let time = 0;
-const runSpeed = 0.16; // world units per frame-ish
-let soldierX = 0;
-
-// camera target rig
-const camTarget = new THREE.Vector3(0, 2, 0);
-const camOffset = new THREE.Vector3(0, 5.5, 13);
-
-function animate() {
-  requestAnimationFrame(animate);
-
-  const dt = 0.016;
-  time += dt;
-
-  const phase = time * 9; // run cadence
-  const s = Math.sin(phase);
-  const c = Math.cos(phase);
-
-  // ---- run cycle gait ----
-  // hips bob
-  const bob = Math.abs(s) * 0.05;
-  hips.position.y = 0.95 + bob;
-
-  // legs: opposite phases
-  thighL.rotation.x = s * 0.9;
-  thighR.rotation.x = -s * 0.9;
-  // knee bend when leg swings back
-  kneeL.rotation.x = Math.max(0, -s) * 1.1;
-  kneeR.rotation.x = Math.max(0, s) * 1.1;
-  // ankles counteract
-  ankleL.rotation.x = -s * 0.4;
-  ankleR.rotation.x = s * 0.4;
-
-  // arms counter to legs
-  shoulderL.rotation.x = -s * 0.9;
-  shoulderR.rotation.x = s * 0.9;
-  elbowL.rotation.x = Math.max(0, s) * 0.8;
-  elbowR.rotation.x = Math.max(0, -s) * 0.8;
-
-  // torso lean & rotation
-  chest.rotation.x = 0.12;
-  chest.rotation.z = s * 0.08;
-  chest.rotation.y = -s * 0.1;
-
-  // head subtle
-  neck.rotation.x = 0.05;
-
-  // rifle recoil-ish bob
-  rifle.rotation.x = s * 0.15;
-  rifle.position.y = 0.42 + Math.abs(s) * 0.03;
-
-  // traverse soldier through scene (loop)
-  soldierX += runSpeed;
-  if (soldierX > 24) soldierX = -24;
-  soldier.position.x = soldierX;
-  soldier.position.z = 0;
-  soldier.position.y = bob; // keep bob at root too
-
-  // dust puffs on foot plant
-  const footLZ = footL.getWorldPosition(new THREE.Vector3());
-  const footRZ = footR.getWorldPosition(new THREE.Vector3());
-  if (Math.abs(s) < 0.08 && Math.random() < 0.15) {
-    spawnDust(soldierX - 0.15 + Math.random() * 0.3, -2 + (Math.random() - 0.5));
-  }
-
-  // update particles
-  let any = false;
-  for (let i = 0; i < particleCount; i++) {
-    if (pLife[i] > 0) {
-      pLife[i] -= dt * 1.5;
-      pPos[i * 3] += pVel[i * 3];
-      pPos[i * 3 + 1] += pVel[i * 3 + 1];
-      pPos[i * 3 + 2] += pVel[i * 3 + 2];
-      pVel[i * 3 + 1] -= dt * 0.8; // gravity
-      any = true;
-    }
-  }
-  if (any) particleGeo.attributes.position.needsUpdate = true;
-
-  // camera smooth follow
-  camTarget.set(soldierX, 2, 0);
-  camera.position.lerpVectors(camTarget, camOffset, 0.12);
-  camera.lookAt(camTarget);
-
-  // scroll stripes
-  stripes.position.x = (soldierX * 2) % 6 - 3;
-
-  composer.render();
-}
-
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  bloom.size.set(innerWidth, innerHeight);
-});
-
-setTimeout(() => {
-  loaderEl.style.opacity = '0';
-  setTimeout(() => loaderEl.remove(), 400);
-  animate();
-}, 600);
-</script>
+  </script>
 </body>
 </html>
