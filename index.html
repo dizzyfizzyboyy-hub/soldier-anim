@@ -72,7 +72,8 @@
   .rifle .rail { position: absolute; top: 0; left: 16px; right: 30px; height: 3px; background: rgba(255,255,255,.12); border-radius: 2px; }
   .muzzleFlash { position: absolute; top: 80px; left: 172px; width: 46px; height: 46px; background: radial-gradient(circle, rgba(255,240,140,.95), rgba(255,140,0,.7) 35%, rgba(255,60,0,.4) 60%, transparent 75%); border-radius: 50%; opacity: 0; animation: flash 1.1s ease-out infinite; transform-origin: center; filter: blur(1px); }
   @keyframes flash { 0%,82% { opacity: 0; transform: scale(.3); } 85% { opacity: 1; transform: scale(1.3); } 100% { opacity: 0; transform: scale(.7); } }
-  .leg { position: absolute; bottom: 0; width: 17px; height: 76px; background: linear-gradient(180deg, #1f2937, #111827); border-radius: 8px; transform-origin: top center; box-shadow: inset 0 2px 4px rgba(255,255,255,.08); }
+  .leg { position: absolute; top: 148px; width: 17px; height: 76px; background: linear-gradient(180deg, #1f2937, #111827); border-radius: 8px; transform-origin: top center; box-shadow: inset 0 2px 4px rgba(255,255,255,.08); }
+  .waist { position: absolute; top: 140px; left: 50%; transform: translateX(-50%); width: 66px; height: 12px; background: linear-gradient(180deg, #14532d, #052e16); border-radius: 6px; box-shadow: inset 0 1px 2px rgba(255,255,255,.15); }
   .leg.l { left: 30px; animation: legL 0.3s ease-in-out infinite alternate; }
   .leg.r { right: 30px; animation: legR 0.3s ease-in-out infinite alternate; }
   .kneepad { position: absolute; top: 30px; left: 0; width: 17px; height: 22px; background: linear-gradient(#4b5563, #1f2937); border-radius: 4px; opacity: .85; box-shadow: 0 2px 3px rgba(0,0,0,.4); }
@@ -133,6 +134,7 @@
         <div class="shoulder l"></div>
         <div class="shoulder r"></div>
       </div>
+      <div class="waist"></div>
       <div class="backpack"><div class="panel"></div><div class="pocket"></div></div>
       <div class="radio"><div class="antenna"></div></div>
       <div class="arm l"><div class="glove"></div></div>
