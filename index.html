@@ -169,29 +169,33 @@ scene.add(soldier);
 // helper to create joint group
 function joint() { return new THREE.Group(); }
 
-// HIPS
+// HIPS / PELVIS (visible mesh so legs attach to something)
 const hips = joint();
-hips.position.y = 0.95;
+hips.position.y = 0.75;
 soldier.add(hips);
+const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.32, 0.24), matUniform);
+pelvis.position.y = -0.16;
+pelvis.castShadow = true;
+hips.add(pelvis);
 
 // SPINE / CHEST (visible torso)
 const abdomen = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.5, 0.26), matUniform);
-abdomen.position.y = 0.35;
+abdomen.position.y = 0.16;
 abdomen.castShadow = true;
 hips.add(abdomen);
 
 const spine = joint();
-spine.position.y = 0.6;
+spine.position.y = 0.42;
 hips.add(spine);
 const chest = joint();
-chest.position.y = 0.42;
+chest.position.y = 0.45;
 spine.add(chest);
 const chestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.42, 0.3), matUniform);
-chestMesh.position.y = 0.2;
+chestMesh.position.y = 0.22;
 chestMesh.castShadow = true;
 chest.add(chestMesh);
 const vestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.32), matVest);
-vestMesh.position.y = 0.2;
+vestMesh.position.y = 0.22;
 chest.add(vestMesh);
 
 // NECK / HEAD
